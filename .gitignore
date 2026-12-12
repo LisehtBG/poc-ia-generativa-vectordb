@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.vectordb/
+.env
+salidas/
+*.egg-info/
+venv/
+.venv/

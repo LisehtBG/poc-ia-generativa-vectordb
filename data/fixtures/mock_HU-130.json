@@ -1,0 +1,574 @@
+{
+  "historia": {
+    "id": "HU-130",
+    "titulo": "FE: Enviar información de consentimiento del yapero",
+    "narrativa": "Como yapero que está realizando el flujo de UPI\nquiero que la aplicación envíe al BFF la información de mi consentimiento\npara que esta pueda ser registrada correctamente en los sistemas backend de UPI"
+  },
+  "flujo": [
+    "1. El yapero inicia el onboarding UPI y llega a la pantalla de términos y condiciones.",
+    "2a. Si no acepta los términos -> no se envía nada al BFF y el flujo no avanza.",
+    "2b. Si acepta y presiona \"Empezar\" -> se muestra el loading, se bloquea el botón y se envía registerUpiConsent (appId del dispositivo, userIdType, walletId, consentType) de forma síncrona.",
+    "3a. Respuesta exitosa con consentId -> se oculta el loading y el flujo continúa al siguiente paso de UPI.",
+    "3b. Error del BFF (4XX, 5XX, timeout) o appId inválido (400 \"Constraint Violation\") -> se oculta el loading, se muestra un error controlado y el flujo no continúa.",
+    "4. Tras un error o timeout, o al salir y volver a ingresar, el yapero puede reintentar y se genera un nuevo consentId; un doble tap no genera un segundo envío."
+  ],
+  "reglas": [
+    {
+      "id": "R1",
+      "descripcion": "El consentimiento se envía al BFF solo cuando el yapero aceptó explícitamente los términos y condiciones mediante el botón \"Empezar\"y devuelve el ConsentId pero no es visible para el usuario",
+      "fuentes": [
+        "HU-130/CA-1",
+        "RN-UPI-001"
+      ],
+      "ejemplos": [
+        {
+          "id": "R1-E1",
+          "titulo": "Con aceptación explícita se envía registerUpiConsent",
+          "tipo": "positivo",
+          "tecnica": "tabla-decision",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "se envía al BFF la operación \"registerUpiConsent\""
+            ]
+          }
+        },
+        {
+          "id": "R1-E2",
+          "titulo": "Sin aceptación no se envía el consentimiento",
+          "tipo": "negativo",
+          "tecnica": "tabla-decision",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero no acepta los términos y condiciones de UPI"
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "el botón \"Empezar\" está deshabilitado",
+              "no se envía al BFF la operación \"registerUpiConsent\"",
+              "el flujo UPI no continúa"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "descripcion": "El input enviado cumple exactamente el contrato UPI-BFF y el appId del dispositivo se envía sin transformar",
+      "fuentes": [
+        "HU-130/CA-2",
+        "HU-130/CT-1",
+        "HU-130/CT-2",
+        "RN-UPI-001",
+        "RN-UPI-004",
+        "RN-UPI-005"
+      ],
+      "ejemplos": [
+        {
+          "id": "R2-E1",
+          "titulo": "El input contiene exactamente los cuatro campos del contrato",
+          "tipo": "positivo",
+          "tecnica": "particion-equivalencia",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "el input de \"registerUpiConsent\" contiene exactamente los campos \"appId, userIdType, walletId, consentType\""
+            ]
+          }
+        },
+        {
+          "id": "R2-E2",
+          "titulo": "Los valores fijos del input son los definidos en el contrato",
+          "tipo": "positivo",
+          "tecnica": "particion-equivalencia",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "el campo \"userIdType\" del input de \"registerUpiConsent\" tiene el valor \"USER_ID_WALLET\"",
+              "el campo \"walletId\" del input de \"registerUpiConsent\" tiene el valor \"YAPE\"",
+              "el campo \"consentType\" del input de \"registerUpiConsent\" tiene el valor \"TERMS_AND_CONDITIONS\""
+            ]
+          }
+        },
+        {
+          "id": "R2-E3",
+          "titulo": "Android: appId alfanumérico de 16 caracteres (máximo permitido)",
+          "tipo": "limite",
+          "tecnica": "valores-limite",
+          "gherkin": {
+            "dado": [
+              "el yapero usa la aplicación en la plataforma \"Android\" con el appId \"A1b2C3d4E5f6G7h8\"",
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "el campo \"appId\" del input de \"registerUpiConsent\" tiene el valor \"A1b2C3d4E5f6G7h8\"",
+              "el flujo UPI continúa al paso \"<siguiente_paso_upi>\""
+            ]
+          }
+        },
+        {
+          "id": "R2-E4",
+          "titulo": "iOS: appId UUID v7 se envía sin transformar",
+          "tipo": "positivo",
+          "tecnica": "particion-equivalencia",
+          "gherkin": {
+            "dado": [
+              "el yapero usa la aplicación en la plataforma \"iOS\" con el appId \"01929b2c-7e4a-7b3d-9f12-3c4d5e6f7a8b\"",
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "el campo \"appId\" del input de \"registerUpiConsent\" tiene el valor \"01929b2c-7e4a-7b3d-9f12-3c4d5e6f7a8b\"",
+              "el flujo UPI continúa al paso \"<siguiente_paso_upi>\""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "descripcion": "Si el appId no cumple el formato, el BFF responde 400 \"Constraint Violation\" (Invalid appId format): se muestra un error controlado y no se continúa",
+      "fuentes": [
+        "HU-130/CA-5",
+        "RN-UPI-007",
+        "RN-UPI-005",
+        "RN-FE-002"
+      ],
+      "ejemplos": [
+        {
+          "id": "R3-E1",
+          "titulo": "Android: appId de 17 caracteres (supera el máximo)",
+          "tipo": "limite",
+          "tecnica": "valores-limite",
+          "gherkin": {
+            "dado": [
+              "el yapero usa la aplicación en la plataforma \"Android\" con el appId \"A1b2C3d4E5f6G7h8X\"",
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con la violación del campo \"registerConsent.consentDto.appId\" y el mensaje \"Invalid appId format\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "el campo \"appId\" del input de \"registerUpiConsent\" tiene el valor \"A1b2C3d4E5f6G7h8X\"",
+              "no se muestra el indicador de carga",
+              "se muestra el mensaje de error \"<mensaje_error_controlado>\"",
+              "el flujo UPI no continúa"
+            ]
+          }
+        },
+        {
+          "id": "R3-E2",
+          "titulo": "Android: appId con caracteres no alfanuméricos",
+          "tipo": "negativo",
+          "tecnica": "particion-equivalencia",
+          "gherkin": {
+            "dado": [
+              "el yapero usa la aplicación en la plataforma \"Android\" con el appId \"A1b2-C3d4_E5f6\"",
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con la violación del campo \"registerConsent.consentDto.appId\" y el mensaje \"Invalid appId format\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "el campo \"appId\" del input de \"registerUpiConsent\" tiene el valor \"A1b2-C3d4_E5f6\"",
+              "se muestra el mensaje de error \"<mensaje_error_controlado>\"",
+              "el flujo UPI no continúa"
+            ]
+          }
+        },
+        {
+          "id": "R3-E3",
+          "titulo": "iOS: appId UUID que no es versión 7",
+          "tipo": "negativo",
+          "tecnica": "particion-equivalencia",
+          "gherkin": {
+            "dado": [
+              "el yapero usa la aplicación en la plataforma \"iOS\" con el appId \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\"",
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con la violación del campo \"registerConsent.consentDto.appId\" y el mensaje \"Invalid appId format\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "el campo \"appId\" del input de \"registerUpiConsent\" tiene el valor \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\"",
+              "se muestra el mensaje de error \"<mensaje_error_controlado>\"",
+              "el flujo UPI no continúa"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "descripcion": "La llamada al BFF es síncrona: se muestra el loading y el flujo continúa solo con una respuesta exitosa",
+      "fuentes": [
+        "HU-130/CA-3",
+        "HU-130/CA-4",
+        "HU-130/CT-4",
+        "RN-UPI-001",
+        "RN-UPI-006"
+      ],
+      "ejemplos": [
+        {
+          "id": "R4-E1",
+          "titulo": "Respuesta exitosa con consentId continúa al siguiente paso de UPI",
+          "tipo": "positivo",
+          "tecnica": "escenario",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "no se muestra el indicador de carga",
+              "el flujo UPI continúa al paso \"<siguiente_paso_upi>\""
+            ]
+          }
+        },
+        {
+          "id": "R4-E2",
+          "titulo": "Mientras espera la respuesta se muestra el loading y no se avanza",
+          "tipo": "negativo",
+          "tecnica": "transicion-estados",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF no responde a la operación \"registerUpiConsent\" dentro de \"3\" segundos"
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "se muestra el indicador de carga",
+              "el botón \"Empezar\" está deshabilitado",
+              "el flujo UPI no continúa"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "descripcion": "Ante error del BFF (4XX, 5XX, timeout) se oculta el loading, se muestra un mensaje de error controlado y no se continúa el flujo",
+      "fuentes": [
+        "HU-130/CA-5",
+        "HU-130/CT-5",
+        "RN-FE-002"
+      ],
+      "ejemplos": [
+        {
+          "id": "R5-E1",
+          "titulo": "Error 4XX del BFF",
+          "tipo": "negativo",
+          "tecnica": "particion-equivalencia",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el código HTTP \"400\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "no se muestra el indicador de carga",
+              "se muestra el mensaje de error \"<mensaje_error_controlado>\"",
+              "el flujo UPI no continúa"
+            ]
+          }
+        },
+        {
+          "id": "R5-E2",
+          "titulo": "Error 5XX del BFF",
+          "tipo": "negativo",
+          "tecnica": "particion-equivalencia",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el código HTTP \"500\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "no se muestra el indicador de carga",
+              "se muestra el mensaje de error \"<mensaje_error_controlado>\"",
+              "el flujo UPI no continúa"
+            ]
+          }
+        },
+        {
+          "id": "R5-E3",
+          "titulo": "Timeout del BFF",
+          "tipo": "limite",
+          "tecnica": "valores-limite",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF no responde a la operación \"registerUpiConsent\" dentro de \"<timeout_segundos>\" segundos"
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "no se muestra el indicador de carga",
+              "se muestra el mensaje de error \"<mensaje_error_controlado>\"",
+              "el flujo UPI no continúa"
+            ]
+          }
+        },
+        {
+          "id": "R5-E4",
+          "titulo": "Respuesta HTTP 200 con errores GraphQL",
+          "tipo": "negativo",
+          "tecnica": "adivinacion-errores",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con errores GraphQL"
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "se muestra el mensaje de error \"<mensaje_error_controlado>\"",
+              "el flujo UPI no continúa"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "R6",
+      "descripcion": "Un reintento involuntario (doble tap) no duplica el envío; tras un error o timeout, o al salir y volver a ingresar al flujo, se permite un nuevo envío que genera un nuevo consentId",
+      "fuentes": [
+        "HU-130/CA-6",
+        "HU-130/CT-3",
+        "RN-FE-003",
+        "RN-UPI-012"
+      ],
+      "ejemplos": [
+        {
+          "id": "R6-E1",
+          "titulo": "Doble tap en Continuar envía el consentimiento una sola vez",
+          "tipo": "limite",
+          "tecnica": "valores-limite",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\" \"2\" veces seguidas"
+            ],
+            "entonces": [
+              "la operación \"registerUpiConsent\" se envía \"1\" vez al BFF"
+            ]
+          }
+        },
+        {
+          "id": "R6-E2",
+          "titulo": "Tras un timeout el yapero reintenta y se genera un nuevo consentId",
+          "tipo": "positivo",
+          "tecnica": "transicion-estados",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF no responde a la operación \"registerUpiConsent\" dentro de \"<timeout_segundos>\" segundos",
+              "el yapero presiona el botón \"Empezar\"",
+              "se muestra el mensaje de error \"<mensaje_error_controlado>\"",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"0b6e2f1a-3c4d-4e5f-8a9b-1c2d3e4f5a6b\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "la operación \"registerUpiConsent\" se envía \"2\" vez al BFF",
+              "el flujo UPI continúa al paso \"<siguiente_paso_upi>\""
+            ]
+          }
+        },
+        {
+          "id": "R6-E3",
+          "titulo": "Al salir del flujo y volver a ingresar se registra un nuevo consentimiento",
+          "tipo": "positivo",
+          "tecnica": "transicion-estados",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\"",
+              "el yapero presiona el botón \"Empezar\"",
+              "el yapero sale del flujo de onboarding UPI",
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"0b6e2f1a-3c4d-4e5f-8a9b-1c2d3e4f5a6b\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "se envía al BFF la operación \"registerUpiConsent\"",
+              "el flujo UPI continúa al paso \"<siguiente_paso_upi>\""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "R7",
+      "descripcion": "El Front End no persiste información sensible del consentimiento",
+      "fuentes": [
+        "HU-130/CT-6",
+        "RN-FE-004"
+      ],
+      "ejemplos": [
+        {
+          "id": "R7-E1",
+          "titulo": "El consentId no se guarda en el almacenamiento local",
+          "tipo": "positivo",
+          "tecnica": "escenario",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "el almacenamiento local de la aplicación no contiene el consentId"
+            ]
+          }
+        },
+        {
+          "id": "R7-E2",
+          "titulo": "El consentId y el appId no se registran en los logs de la aplicación",
+          "tipo": "negativo",
+          "tecnica": "adivinacion-errores",
+          "gherkin": {
+            "dado": [
+              "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+              "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+              "el yapero acepta los términos y condiciones de UPI",
+              "el BFF responde a la operación \"registerUpiConsent\" con el consentId \"9150c631-6e0f-4c3b-afc1-23b103e8cff7\""
+            ],
+            "cuando": [
+              "el yapero presiona el botón \"Empezar\""
+            ],
+            "entonces": [
+              "los logs de la aplicación no contienen el consentId ni el appId"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "preguntas": [
+    {
+      "id": "Q1",
+      "pregunta": "¿Qué hace el Front End si el appId del dispositivo no está disponible (nulo o vacío)? ¿Se envía igual y el BFF responde el error de formato, o se bloquea el envío?",
+      "motivo": "La HU define el error de formato, pero no el caso de appId ausente; RN-UPI-004 prohíbe inferir valores."
+    },
+    {
+      "id": "Q2",
+      "pregunta": "¿Cuál es el texto del mensaje de error controlado? ¿Es distinto para el error de formato de appId que para 4XX, 5XX y timeout?",
+      "motivo": "La HU no define el mensaje; se usa <mensaje_error_controlado>."
+    },
+    {
+      "id": "Q3",
+      "pregunta": "¿Cuál es el tiempo máximo de espera (timeout) de registerUpiConsent?",
+      "motivo": "La HU pide manejar el timeout sin indicar su valor."
+    },
+    {
+      "id": "Q4",
+      "pregunta": "Si hubo timeout pero el BFF sí registró el consentimiento, el reintento genera un segundo consentId para el mismo yapero. ¿Backend lo acepta y cuál consentId prevalece?",
+      "motivo": "La HU permite n consentId por flujo; no se define cómo se concilian."
+    },
+    {
+      "id": "Q5",
+      "pregunta": "¿Cuál es el siguiente paso del flujo UPI tras registrar el consentimiento?",
+      "motivo": "Necesario para el resultado esperado de R2, R4 y R6."
+    },
+    {
+      "id": "Q6",
+      "pregunta": "¿Una respuesta HTTP 200 con el arreglo errors de GraphQL debe tratarse como error del BFF?",
+      "motivo": "El contrato muestra errores en data (status 400) y no define el caso de errors."
+    }
+  ],
+  "supuestos": [
+    "El Front End no valida localmente el formato de appId: lo envía sin transformar y la validación la hace el BFF (RN-UPI-004, RN-UPI-005, RN-UPI-007).",
+    "Un 'intento' termina cuando el BFF responde o vence el timeout; durante el intento el botón queda deshabilitado (RN-FE-003).",
+    "Para los límites de appId en Android se usan 16 caracteres (válido) y 17 caracteres (inválido)."
+  ]
+}
