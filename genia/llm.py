@@ -64,13 +64,22 @@ class AnthropicLLM(LLM):
         self.nombre = f"anthropic:{settings.llm_model}"
 
     def generar(self, system, prompt, hu_id=""):
+        # Los modelos Claude actuales rechazan temperature/top_p (HTTP 400): no se envían.
+        # fallbacks="default": si el modelo declina por política, la API reintenta con otro modelo.
         r = _post(
             "https://api.anthropic.com/v1/messages",
-            {"x-api-key": self.key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+            {"x-api-key": self.key, "anthropic-version": "2023-06-01",
+             "anthropic-beta": "server-side-fallback-2026-07-01",
+             "content-type": "application/json"},
             {"model": settings.llm_model, "max_tokens": settings.llm_max_tokens,
-             "temperature": settings.llm_temperature, "system": system,
+             "system": system, "fallbacks": "default",
              "messages": [{"role": "user", "content": prompt}]},
         )
+        motivo = r.get("stop_reason")
+        if motivo == "refusal":
+            raise LLMError(f"El modelo declinó la solicitud: {r.get('stop_details')}")
+        if motivo == "max_tokens":
+            raise LLMError("Respuesta truncada: aumente LLM_MAX_TOKENS")
         return "".join(b.get("text", "") for b in r.get("content", []) if b.get("type") == "text")
 
 

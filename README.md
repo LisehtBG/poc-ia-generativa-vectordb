@@ -107,7 +107,7 @@ calidad de un modelo real. Para otras HU arma un borrador básico. Con un LLM re
 ```bash
 # .env
 LLM_PROVIDER=anthropic           # o azure_openai / openai
-LLM_MODEL=claude-sonnet-5
+LLM_MODEL=claude-sonnet-5-5
 ANTHROPIC_API_KEY=...
 EMBEDDING_PROVIDER=sentence-transformers   # pip install sentence-transformers; luego ingest --reset
 ```

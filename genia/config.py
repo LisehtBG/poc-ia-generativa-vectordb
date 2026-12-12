@@ -49,9 +49,9 @@ class Settings:
     # --- LLM ---
     # mock (sin API, para demo) | anthropic | openai | azure_openai
     llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "mock"))
-    llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "claude-sonnet-5"))
+    llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "claude-sonnet-5-5"))
     llm_temperature: float = field(default_factory=lambda: float(_env("LLM_TEMPERATURE", "0.2")))
-    llm_max_tokens: int = field(default_factory=lambda: int(_env("LLM_MAX_TOKENS", "4000")))
+    llm_max_tokens: int = field(default_factory=lambda: int(_env("LLM_MAX_TOKENS", "16000")))
 
     # --- Recuperación (RAG) ---
     top_k_reglas: int = field(default_factory=lambda: int(_env("TOP_K_REGLAS", "10")))
