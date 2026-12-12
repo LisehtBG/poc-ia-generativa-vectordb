@@ -1,5 +1,3 @@
-# Servidor ChromaDB opcional (para compartir la BD vectorial entre el equipo o el pipeline de CI).
-# Uso: docker compose up -d  y luego CHROMA_HOST=localhost en .env
 services:
   chroma:
     image: chromadb/chroma:latest
@@ -7,5 +5,9 @@ services:
       - "8000:8000"
     volumes:
       - chroma-data:/data
+    environment:
+      CHROMA_SERVER_CORS_ALLOW_ORIGINS: '["*"]'
+      CHROMA_SERVER_CORS_ALLOW_METHODS: '["*"]'
+      CHROMA_SERVER_CORS_ALLOW_HEADERS: '["*"]'
 volumes:
   chroma-data:
