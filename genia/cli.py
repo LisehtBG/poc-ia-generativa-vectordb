@@ -36,6 +36,10 @@ def main(argv=None) -> int:
     p.add_argument("--tipo", default=None)
     p.add_argument("-k", type=int, default=5)
 
+    p = sub.add_parser("embed", help="Imprime el embedding de un texto en JSON (para pegarlo en una UI de Chroma)")
+    p.add_argument("texto")
+    p.add_argument("--salida", type=Path, default=None, help="Guarda el JSON en un archivo en vez de imprimirlo")
+
     p = sub.add_parser("generate", help="Genera el borrador de reglas/escenarios para una HU")
     p.add_argument("hu", type=Path, nargs="?", help="Archivo .md/.txt con la historia de usuario (copiada de Jira)")
     p.add_argument("--hu", dest="hu_opt", type=Path, default=None, help=argparse.SUPPRESS)
@@ -70,6 +74,17 @@ def main(argv=None) -> int:
         for h in Componente().buscar(a.texto, a.tipo, a.k):
             print(f"{h.score:.3f}  [{h.metadata.get('tipo')}] {h.metadata.get('codigo') or h.id}: "
                   f"{h.texto.splitlines()[0][:110]}")
+
+    elif a.cmd == "embed":
+        from .embeddings import get_embedder
+        emb = get_embedder()
+        vec = [round(float(x), 6) for x in emb.embed_one(a.texto)]
+        texto = json.dumps(vec)
+        if a.salida:
+            a.salida.write_text(texto, encoding="utf-8")
+            print(f"Embedding ({emb.name}, {len(vec)} dimensiones) guardado en {a.salida}")
+        else:
+            print(texto)
 
     elif a.cmd == "generate":
         from .generator import Componente
