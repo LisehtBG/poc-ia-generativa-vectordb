@@ -56,7 +56,13 @@ def main(argv=None) -> int:
     if a.cmd == "ingest":
         from .generator import Componente
         comp = Componente()
-        print(f"Backend vectorial: {comp.store.backend} | embeddings: {comp.embedder.name}")
+        if comp.store.backend == "chroma":
+            destino = (f"servidor {settings.chroma_host}:{settings.chroma_port}" if settings.chroma_host
+                       else f"embebido en {settings.vector_path}")
+        else:
+            destino = str(settings.vector_path)
+        print(f"Backend vectorial: {comp.store.backend} ({destino}) | colección: {settings.collection} | "
+              f"embeddings: {comp.embedder.name}")
         print(json.dumps(comp.ingest(a.kb, reset=a.reset), ensure_ascii=False, indent=2))
 
     elif a.cmd == "search":
