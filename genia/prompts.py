@@ -5,7 +5,7 @@ from typing import List
 
 from .vectorstore import Hit
 
-PROMPT_VERSION = "1.1.0"
+PROMPT_VERSION = "1.2.0"
 
 SYSTEM = """Eres un analista de calidad de software senior del equipo GPM CORE de una billetera digital.
 Tu tarea es proponer un BORRADOR de Example Mapping (reglas, ejemplos y preguntas) para una historia de
@@ -26,7 +26,10 @@ Reglas estrictas:
    (cambiando solo los valores entre comillas) para que fw-yape-upi pueda ejecutarlos (ISO/IEC/IEEE 29119-5).
    Si ninguno aplica, redacta un paso nuevo breve y en el mismo estilo.
 4. Cada regla debe tener al menos un ejemplo positivo y uno negativo o de límite.
-5. Responde ÚNICAMENTE con un objeto JSON válido que cumpla el esquema indicado, sin texto adicional."""
+5. Si la historia describe una API (BFF, servicio), agrega en "etiquetas" de cada ejemplo "api" cuando sus
+   validaciones puedan hacerse solo con la respuesta (código de estado, headers, cuerpo), o
+   "no-automatizable-api" cuando requiera verificar bases de datos, Redis, Temporal u otros sistemas internos.
+6. Responde ÚNICAMENTE con un objeto JSON válido que cumpla el esquema indicado, sin texto adicional."""
 
 ESQUEMA = """{
   "historia": {"id": "HU-XXXX", "titulo": "...", "narrativa": "Como ... quiero ... para ..."},
@@ -36,6 +39,7 @@ ESQUEMA = """{
      "ejemplos": [
        {"id": "R1-E1", "titulo": "...", "tipo": "positivo|negativo|limite",
         "tecnica": "particion-equivalencia|valores-limite|tabla-decision|transicion-estados|escenario|adivinacion-errores",
+        "etiquetas": ["api|no-automatizable-api (opcional)"],
         "gherkin": {"dado": ["..."], "cuando": ["..."], "entonces": ["..."]}}
      ]}
   ],

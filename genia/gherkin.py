@@ -70,6 +70,8 @@ def a_feature(borrador: Dict, solo_aprobados: bool = False) -> str:
             extra = [f"@{ej['id']}", f"@{ej.get('tipo', 'positivo')}"]
             if ej.get("tecnica"):
                 extra.append("@" + re.sub(r"\s+", "-", ej["tecnica"].lower()))
+            # etiquetas adicionales (p. ej. @api, @no-automatizable-api) para filtrar la ejecución
+            extra += ["@" + re.sub(r"\s+", "-", t.lstrip("@")) for t in ej.get("etiquetas", []) or []]
             lineas.append("")
             lineas.append("    " + " ".join(extra))
             lineas.append(f"    Escenario: {ej['titulo']}")

@@ -1,0 +1,133 @@
+{
+  "revisores": [
+    "QA",
+    "PO",
+    "DEV FE"
+  ],
+  "decisiones": {
+    "R1-E1": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R1-E2": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R2-E1": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R2-E2": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R2-E3": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R2-E4": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R3-E1": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R3-E2": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R3-E3": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R4-E1": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R4-E2": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R5-E1": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R5-E2": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R5-E3": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R5-E4": {
+      "decision": "editado",
+      "comentario": "Se agrega la validación de que se oculta el indicador de carga.",
+      "gherkin": {
+        "dado": [
+          "el yapero \"<usuario1>\" inició el flujo de onboarding UPI",
+          "el yapero llega a la pantalla \"Términos y condiciones UPI\"",
+          "el yapero acepta los términos y condiciones de UPI",
+          "el BFF responde a la operación \"registerUpiConsent\" con errores GraphQL"
+        ],
+        "cuando": [
+          "el yapero presiona el botón \"Continuar\""
+        ],
+        "entonces": [
+          "no se muestra el indicador de carga",
+          "se muestra el mensaje de error \"<mensaje_error_controlado>\"",
+          "el flujo UPI no continúa"
+        ]
+      }
+    },
+    "R6-E1": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R6-E2": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R6-E3": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R7-E1": {
+      "decision": "aceptado",
+      "comentario": "",
+      "gherkin": null
+    },
+    "R7-E2": {
+      "decision": "rechazado",
+      "comentario": "La revisión de logs se cubre en las pruebas de seguridad, fuera del alcance de esta HU.",
+      "gherkin": null
+    }
+  },
+  "preguntas_respondidas": {
+    "Q1": "(pendiente: responder en la sesión)",
+    "Q2": "(pendiente: responder en la sesión)",
+    "Q3": "(pendiente: responder en la sesión)",
+    "Q4": "(pendiente: responder en la sesión)",
+    "Q5": "(pendiente: responder en la sesión)",
+    "Q6": "(pendiente: responder en la sesión)"
+  },
+  "reglas_nuevas_de_la_sesion": []
+}

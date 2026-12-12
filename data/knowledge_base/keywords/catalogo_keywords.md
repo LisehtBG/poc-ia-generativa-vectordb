@@ -49,3 +49,31 @@
 - `el campo "{campo}" del input de "{operacion}" tiene el valor "{valor}"` | interceptor_bff | step_definitions/bff_interceptor_steps.rb
 - `el flujo UPI continúa al paso "{paso}"` | upi | step_definitions/upi_steps.rb
 - `el flujo UPI no continúa` | upi | step_definitions/upi_steps.rb
+
+## Módulo API BFF UPI (automatizado en este repositorio con behave)
+- `el yapero "{usuario}" tiene un token de acceso válido` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `no se envía el token de acceso` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `se envía el token de acceso "{token}"` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `el dispositivo "{plataforma}" tiene un appId válido` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `el dispositivo tiene el appId "{appId}"` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `el input de consentimiento tiene el campo "{campo}" con el valor "{valor}"` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `el input de consentimiento no tiene el campo "{campo}"` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `el yapero registró previamente un consentimiento` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `se envía la mutación "registerUpiConsent" al BFF` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `el código de estado HTTP es "{codigo}"` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `el header "{header}" de la respuesta contiene "{valor}"` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `la respuesta contiene un consentId con formato UUID` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `la respuesta no contiene consentId` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `la respuesta no contiene errores GraphQL` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `la respuesta contiene errores GraphQL` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `la respuesta tiene status "{status}" y title "{title}"` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `la respuesta contiene la violación del campo "{campo}" con el mensaje "{mensaje}"` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `la solicitud es rechazada por falta de autorización` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `el consentId es distinto al del consentimiento anterior` | api-bff | automatizacion/api/features/steps/bff_steps.py
+- `el tiempo de respuesta es menor a "{milisegundos}" milisegundos` | api-bff | automatizacion/api/features/steps/bff_steps.py
+
+## Módulo verificación interna UPI (requiere acceso a BD / Redis; fuera de las pruebas de API)
+- `el consentimiento se registra en la BD "device_manager" con el consentId de la respuesta` | device-manager | (pendiente)
+- `se registra un evento en la tabla de auditoría de consentimientos` | auditoria | (pendiente)
+- `el último consentimiento del yapero es el usado en el onboarding activo` | device-manager | (pendiente)
+

@@ -13,11 +13,15 @@ TMP = tempfile.mkdtemp()
 os.environ.update({"VECTOR_BACKEND": "local", "VECTOR_PATH": TMP, "LLM_PROVIDER": "mock",
                    "EMBEDDING_PROVIDER": "hashing", "OUTPUT_DIR": os.path.join(TMP, "salidas")})
 
+from genia.config import settings  # noqa: E402
 from genia.embeddings import HashingEmbedder  # noqa: E402
 from genia.generator import Componente, validar_borrador  # noqa: E402
 from genia.gherkin import a_feature, patron, verificar_keywords  # noqa: E402
 from genia.knowledge import cargar_base_conocimiento  # noqa: E402
 from genia.llm import extraer_json  # noqa: E402
+
+FIX = RAIZ / "tests" / "fixtures"  # HU-130 versión Front End + respuesta mock y decisiones de ejemplo
+settings.fixtures_dir = FIX
 from genia.review import finalizar  # noqa: E402
 from genia.vectorstore import LocalStore  # noqa: E402
 
@@ -84,25 +88,24 @@ class TestFlujoCompleto(unittest.TestCase):
         comp = Componente()
         res = comp.ingest(KB, reset=True)
         self.assertGreater(res["total_en_coleccion"], 40)
-        out = Path(TMP) / "salidas" / "HU-1922"
-        historia = (RAIZ / "data" / "historias" / "HU-1922.md").read_text(encoding="utf-8")
-        b = comp.generar(historia, salida=out, nombre_archivo="HU-1922.md")
+        out = Path(TMP) / "salidas" / "HU-130-flujo"
+        historia = (FIX / "HU-130.md").read_text(encoding="utf-8")
+        b = comp.generar(historia, salida=out, nombre_archivo="HU-130.md")
         self.assertTrue(b["flujo"])
         self.assertEqual(b["estado"], "borrador")
         self.assertTrue((out / "borrador.feature").read_text(encoding="utf-8").startswith("# language: es"))
-        self.assertTrue(any("RN-YP-010" in a for a in b["metadatos"]["advertencias"]))
-        m = finalizar(out, RAIZ / "data" / "fixtures" / "decisiones_HU-1922_ejemplo.json")
+        m = finalizar(out, FIX / "decisiones_HU-130_ejemplo.json")
         self.assertEqual(m["escenarios_rechazados"], 1)
         validado = (out / "validado.feature").read_text(encoding="utf-8")
-        self.assertNotIn("R3-E2", validado)
-        self.assertIn('transcurren "3" minutos', validado)
-        hits = Componente().buscar("pago con QR repetido", "escenario_validado", 3)
+        self.assertNotIn("@R7-E2", validado)          # rechazado en la revisión
+        self.assertIn('el botón "Continuar"', validado)  # editado en la revisión
+        hits = Componente().buscar("errores GraphQL del BFF", "escenario_validado", 3)
         self.assertTrue(hits)
 
     def test_hu130_filtro_por_proyecto(self):
         comp = Componente()
         comp.ingest(KB, reset=True)
-        historia = (RAIZ / "data" / "historias" / "HU-130.md").read_text(encoding="utf-8")
+        historia = (FIX / "HU-130.md").read_text(encoding="utf-8")
         b = comp.generar(historia, salida=Path(TMP) / "salidas" / "HU-130", nombre_archivo="HU-130.md")
         self.assertEqual(b["metadatos"]["epica"], "Onboarding")
         self.assertIn("HU-130/CA-1", b["metadatos"]["criterios_hu"])
@@ -117,7 +120,7 @@ class TestFlujoCompleto(unittest.TestCase):
         self.assertTrue(any("plataforma" in k for k in nuevas), nuevas)
 
     def test_feature_solo_aprobados(self):
-        b = json.loads((RAIZ / "data" / "fixtures" / "mock_HU-1922.json").read_text(encoding="utf-8"))
+        b = json.loads((FIX / "mock_HU-130.json").read_text(encoding="utf-8"))
         self.assertIn("@borrador", a_feature(b))
         self.assertNotIn("Escenario", a_feature(b, solo_aprobados=True))
 
