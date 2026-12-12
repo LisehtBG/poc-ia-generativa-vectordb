@@ -33,7 +33,9 @@ def main(argv=None) -> int:
 
     p = sub.add_parser("search", help="Búsqueda semántica en la BD vectorial")
     p.add_argument("texto")
-    p.add_argument("--tipo", default=None)
+    p.add_argument("--tipo", default=None, help="regla | keyword | escenario | glosario")
+    p.add_argument("--proyecto", default=None, help="Con --tipo regla: UPI, YAPE... (incluye GENERAL)")
+    p.add_argument("--where", default=None, help='Filtro Chroma en JSON, p. ej. \'{"fuente": "alertas_ui.md"}\'')
     p.add_argument("-k", type=int, default=5)
 
     p = sub.add_parser("embed", help="Imprime el embedding de un texto en JSON (para pegarlo en una UI de Chroma)")
@@ -71,7 +73,8 @@ def main(argv=None) -> int:
 
     elif a.cmd == "search":
         from .generator import Componente
-        for h in Componente().buscar(a.texto, a.tipo, a.k):
+        where = json.loads(a.where) if a.where else None
+        for h in Componente().buscar(a.texto, a.tipo, a.k, proyecto=a.proyecto, where=where):
             print(f"{h.score:.3f}  [{h.metadata.get('tipo')}] {h.metadata.get('codigo') or h.id}: "
                   f"{h.texto.splitlines()[0][:110]}")
 

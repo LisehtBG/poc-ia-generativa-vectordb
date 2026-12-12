@@ -72,8 +72,10 @@ class Componente:
         return True
 
     # ------------------------------------------------------------------ recuperación
-    def buscar(self, texto: str, tipo: Optional[str] = None, k: int = 5) -> List[Hit]:
-        where = {"tipo": tipo} if tipo else None
+    def buscar(self, texto: str, tipo: Optional[str] = None, k: int = 5,
+               proyecto: Optional[str] = None, where: Optional[Dict] = None) -> List[Hit]:
+        if where is None and tipo:
+            where = self._where(tipo, proyecto)
         hits = self.store.query(self.embedder.embed_one(texto), k=k, where=where)
         return [h for h in hits if h.score >= settings.min_score]
 
